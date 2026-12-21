@@ -108,7 +108,7 @@ sudo cp /srv/tools/conf-server/php8.2-cli.ini /etc/php/8.2/cli/php.ini
 sudo cp /srv/tools/conf-server/php8.2-fpm.ini /etc/php/8.2/fpm/php.ini
 
 sudo cp /srv/tools/conf-server/apache-php-fpm.conf /etc/apache2/conf-available/apache-php-fpm.conf
-sudo sed -i  "s/php8.5-fpm/php8.2-fpm/;" /etc/apache2/conf-available/apache-php-fpm.conf
+sudo sed -i "s/php8.5-fpm/php8.2-fpm/;" /etc/apache2/conf-available/apache-php-fpm.conf
 
 sudo a2enconf apache-php-fpm
 
