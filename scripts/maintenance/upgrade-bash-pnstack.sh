@@ -19,3 +19,10 @@ if test -z "$bash_pnstack_include"; then
 	echo "" >> /home/$install_user/.bash_profile
 
 fi
+
+# Get latest profile
+source /srv/tools/conf-server/dot_pnstack_profile
+
+
+outputHandler "comment" "You should clean up your .bash_profile now. Make sure .bash_aliases is included and move your aliases there."
+
