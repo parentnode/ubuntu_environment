@@ -19,19 +19,18 @@ alias git_acpp="sudo git add --all && sudo git commit -m 'auto add changes' && s
 
 apache() {
 
-	php_version=$(port installed | grep -oE 'php8[0-9]-fpm' | sed 's/php//; s/-fpm//')
-	if [ "$1" = "restart" ]; then
-		sudo service php$php_version-fpm
-		sudo service apache2 restart
-	elif [ "$1" = "stop" ]; then
-		sudo port unload php$php_version-fpm
-		sudo service apache2 stop
-	elif [ "$1" = "start" ]; then
-		sudo port load php$php_version-fpm
-		sudo service apache2 start
-	else
-		sudo service apache2 $1
+	# Capture unique php8*-fpm port names into a zsh array
+	local -a php_pkgs
+	mapfile -t php_pkgs < <(dpkg-query -W -f='${db:Status-Abbrev} ${binary:Package}\n' 'php8.*-fpm' 2>/dev/null | awk '$1 == "ii" { print $2 }' | sort -u)
+
+	if [[ -n "$1" ]]; then
+		for p in "${php_pkgs[@]}"; do
+			sudo systemctl "$1" "$p"
+		done
+
+		sudo systemctl "$1" apache2
 	fi
+
 }
 
 
