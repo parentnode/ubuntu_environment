@@ -21,7 +21,7 @@ if test -z "$bash_pnstack_include"; then
 
 	# On update bash_aliases typically only containts pnstack aliases.
 	# Back up and create empty file
-	if [ ! -e "/home/$USER/.bash_aliases" ]; then
+	if [ -e "/home/$USER/.bash_aliases" ]; then
 		sudo mv "/home/$USER/.bash_aliases" "/home/$USER/.bash_aliases_backup"
 		sudo touch "/home/$USER/.bash_aliases"
 	fi
