@@ -26,7 +26,7 @@ if test "$install_software" = "Y"; then
 	outputHandler "comment" "Installing Apache and extra modules"
 	outputHandler "comment" "Installing apache2"
 
-	command "sudo apt-get install -y apache2 apache2-utils ssl-cert mod_fcgid"
+	command "sudo apt-get install -y apache2 apache2-utils ssl-cert libapache2-mod-fcgid"
 
 
 	outputHandler "comment" "Installing PHP8.5 and extra modules"

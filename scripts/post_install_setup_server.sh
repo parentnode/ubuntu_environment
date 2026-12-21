@@ -27,7 +27,7 @@ if test "$install_webserver_conf" = "Y"; then
 	sed -i "s/###WEBMASTER###/$install_email/" /etc/apache2/conf-available/apache-pnstack.conf
 	sed -i "s/###SERVERNAME###/$HOSTNAME/" /etc/apache2/conf-available/apache-pnstack.conf
 
-	cat /srv/tools/conf-server/apache-ssl-extra.conf > /etc/apache2/sites-available/apache-ssl-extra.conf
+	cat /srv/tools/conf-server/apache-ssl-extra.conf > /etc/apache2/conf-available/apache-ssl-extra.conf
 
 
 	# DISABLE CGI
@@ -42,6 +42,28 @@ if test "$install_webserver_conf" = "Y"; then
 	# ADD CATCH-ALL APACHE SITES
 	cat /srv/tools/conf-server/apache-catchall.conf > /etc/apache2/sites-available/apache-catchall.conf
 	cat /srv/tools/conf-server/apache-catchall-ssl.conf > /etc/apache2/sites-available/apache-catchall-ssl.conf
+
+	# Get IPs for catch-all confs
+	ips_ssl=""
+	ips=""
+
+	for ip in $(hostname -I); do
+		if [[ $ip == *:* ]]; then
+			# Apache requires square brackets around IPv6 addresses
+			ips+="[${ip}]:80 "
+			ips_ssl+="[${ip}]:443 "
+		else
+			ips+="${ip}:80 "
+			ips_ssl+="${ip}:443 "
+		fi
+	done
+
+	# Trim the trailing space
+	ips="${ips% }"
+	ips_ssl="${ips_ssl% }"
+
+	sudo sed -i  "s/###IPS###/$ips/;" /etc/apache2/sites-available/apache-catchall.conf
+	sudo sed -i  "s/###IPS###/$ips_ssl/;" /etc/apache2/sites-available/apache-catchall-ssl.conf
 
 
 
@@ -67,23 +89,29 @@ if test "$install_webserver_conf" = "Y"; then
 
 
 	# DISABLE APACHE MODULES
-	a2dismod mpm_prefork
+	a2dismod php8.2 mpm_prefork
 
 	# ENABLE APACHE MODULES
-	a2enmod ssl rewrite headers http2 proxy proxy_fcgi mpm_event
+	a2enmod ssl rewrite headers http2 proxy proxy_fcgi mpm_event setenvif socache_redis
 
 
 
- 	# PHP 8.6
-	a2enconf php8.5-fpm
-	cat /srv/tools/conf-server/php-8.5-apache2.ini > /etc/php/8.5/apache2/php.ini
-	cat /srv/tools/conf-server/php-8.5-cli.ini > /etc/php/8.5/cli/php.ini
+ 	# PHP 8.5
+	cp /srv/tools/conf-server/php8.2-apache2.ini /etc/php/8.2/apache2/php.ini
+	cp /srv/tools/conf-server/php8.2-cli.ini /etc/php/8.2/cli/php.ini
+	cp /srv/tools/conf-server/php8.2-fpm.ini /etc/php/8.2/fpm/php.ini
 
+	cp /srv/tools/conf-server/apache-php-fpm.conf /etc/apache2/conf-available/apache-php-fpm.conf
+
+	a2enconf apache-php-fpm
 
 
 	outputHandler "comment" "Restarting Apache"
+
 	# RESTART APACHE
-	service apache2 restart
+	systemctl load php8.5-fpm
+	systemctl restart apache2
+
 
 
 	outputHandler "comment" "setting up MariaDB"
@@ -119,8 +147,10 @@ if test "$install_webserver_conf" = "Y"; then
 	# BASH CONFIG
 	# CREATE .bash_profile if not exists
 	if [ ! -e "/home/$install_user/.bash_profile" ]; then
-		cat /srv/tools/conf-server/dot_bash_profile > /home/$install_user/.bash_profile
+		sudo cp /srv/tools/conf-server/dot_bash_profile /home/$install_user/.bash_profile
+		sudo chown $install_user:$install_user /home/$install_user/.bash_profile
 	fi
+
 	# INSERT PNSTACK INCLUDE
 	bash_pnstack_include=$(grep "^source /srv/tools/conf-server/dot_pnstack_profile" /home/$install_user/.bash_profile || echo "")
 	if test -z "$bash_pnstack_include"; then
