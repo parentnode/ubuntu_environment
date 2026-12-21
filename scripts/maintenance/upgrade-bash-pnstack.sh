@@ -23,10 +23,14 @@ if test -z "$bash_pnstack_include"; then
 	# Back up and create empty file
 	if [ -e "/home/$USER/.bash_aliases" ]; then
 		sudo mv "/home/$USER/.bash_aliases" "/home/$USER/.bash_aliases_backup"
+		sudo chown $USER:$USER "/home/$USER/.bash_aliases_backup"
+
 		sudo touch "/home/$USER/.bash_aliases"
+		sudo chown $USER:$USER "/home/$USER/.bash_aliases"
 	fi
 
 fi
+
 
 # Get latest profile
 source /srv/tools/conf-server/dot_pnstack_profile

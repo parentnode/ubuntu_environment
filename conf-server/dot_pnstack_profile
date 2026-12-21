@@ -1,5 +1,5 @@
-if [ -f "/srv/tools/dot_pnstack_aliases" ]; then
-	. "/srv/tools/dot_pnstack_aliases"
+if [ -f "/srv/tools/conf-server/dot_pnstack_aliases" ]; then
+	. "/srv/tools//conf-server/dot_pnstack_aliases"
 fi
 
 
