@@ -57,12 +57,12 @@ if test "$install_webserver_conf" = "Y"; then
 	# CHANGE SIGNATURE SETTINGS
 	server_tokens=$(grep "^ServerTokens Prod$" /etc/apache2/conf-available/security.conf || echo "")
 	if test -z "$server_tokens"; then
-		sed -i  "s/^ServerTokens [A-Za-z]\+$/ServerTokens Prod/;" /etc/apache2/conf-available/security.conf
+		sed -i  "s/^ServerTokens [A-Za-z]*$/ServerTokens Prod/;" /etc/apache2/conf-available/security.conf
 	fi
 
 	server_signature=$(grep "^ServerSignature Off$" /etc/apache2/conf-available/security.conf || echo "")
 	if test -z "$server_signature"; then
-		sed -i  "s/^ServerSignature [A-Za-z]\+$/ServerSignature Off/;" /etc/apache2/conf-available/security.conf
+		sed -i  "s/^ServerSignature [A-Za-z]*$/ServerSignature Off/;" /etc/apache2/conf-available/security.conf
 	fi
 
 
