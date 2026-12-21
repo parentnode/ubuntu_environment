@@ -27,8 +27,11 @@ for p in "${pkgs[@]}"; do
 
 	sudo apt-get install -y php$p php$p-fpm php$p-cli php$p-common php$p-curl php$p-dev php$p-mbstring php$p-zip php$p-mysql php$p-xmlrpc php$p-redis php$p-imagick php$p-igbinary php$p-msgpack php$p-xml
 
+	sudo mkdir -p /etc/php/$p/apache2
 	sudo cp /srv/tools/conf-server/php$p-apache2.ini /etc/php/$p/apache2/php.ini
+	sudo mkdir -p /etc/php/$p/cli
 	sudo cp /srv/tools/conf-server/php$p-cli.ini /etc/php/$p/cli/php.ini
+	sudo mkdir -p /etc/php/$p/fpm
 	sudo cp /srv/tools/conf-server/php$p-fpm.ini /etc/php/$p/fpm/php.ini
 
 	sudo systemctl load php$p-fpm
