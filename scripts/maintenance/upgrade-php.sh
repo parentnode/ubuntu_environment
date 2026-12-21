@@ -4,8 +4,14 @@
 source /srv/tools/scripts/functions.sh
 enableSuperCow
 
-local -a pkgs 
-pkgs=("8.2" "8.5")
+
+
+if (( $# > 0 )); then
+	pkgs=("$@")
+else
+	pkgs=("8.2" "8.5")
+fi
+
 
 outputHandler "comment" "Installing PHP: ${pkgs[*]}"
 
