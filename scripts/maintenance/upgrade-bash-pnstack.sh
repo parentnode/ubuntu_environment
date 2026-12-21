@@ -9,6 +9,7 @@ outputHandler "comment" "Upgrade Bash configuration"
 
 if [ ! -e "/home/$USER/.bash_profile" ]; then
 	cat /srv/tools/conf-server/dot_bash_profile > /home/$USER/.bash_profile
+	sudo chown $USER:$USER "/home/$USER/.bash_profile"
 fi
 
 # INSERT PNSTACK INCLUDE
