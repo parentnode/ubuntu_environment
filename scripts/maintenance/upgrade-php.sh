@@ -34,7 +34,7 @@ for p in "${pkgs[@]}"; do
 	sudo mkdir -p /etc/php/$p/fpm
 	sudo cp /srv/tools/conf-server/php$p-fpm.ini /etc/php/$p/fpm/php.ini
 
-	sudo systemctl load php$p-fpm
+	sudo systemctl reload php$p-fpm
 
 done
 
