@@ -5,7 +5,7 @@ source /srv/tools/scripts/functions.sh
 enableSuperCow
 
 
-outputHandler "comment" "Upgrade Apache for PHP-FPM, HTTP2 and SSL stapling+session"
+outputHandler "comment" "Upgrade Apache for PHP-FPM and HTTP2"
 
 
 # Get variables
