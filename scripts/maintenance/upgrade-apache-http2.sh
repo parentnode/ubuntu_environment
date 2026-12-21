@@ -19,7 +19,7 @@ sudo apt-get upgrade -y
 
 sudo apt-get remove -y libapache2-mod-php
 
-sudo apt-get install -y apache2 apache2-utils ssl-cert mod_fcgid php8.2-fpm
+sudo apt-get install -y apache2 apache2-utils ssl-cert libapache2-mod-fcgid php8.2-fpm
 
 
 
