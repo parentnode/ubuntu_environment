@@ -5,7 +5,9 @@ outputHandler "comment" "SECURITY"
 if [ "$install_security" = "Y" ]; then
 
 
-	# ## CREATE DEPLOY GROUP AND USER
+	# DEPLOY GROUP SETUP
+
+	# CREATE DEPLOY GROUP AND USER
 	install_deploy=$(grep -E "^deploy:" /etc/group || echo "")
 	if [ -z "$install_deploy" ]; then
 
@@ -18,7 +20,6 @@ if [ "$install_security" = "Y" ]; then
 		usermod -a -G deploy www-data
 	fi
 
-
 	# ADD CURRENT USER TO DEPLOY GROUP
 	install_deploy_user=$(grep -E "^deploy:.+$install_user" /etc/group || echo "")
 	if [ -z "$install_deploy_user" ]; then
@@ -27,11 +28,13 @@ if [ "$install_security" = "Y" ]; then
 	fi
 
 
+
 	# SETUP SSH KEY
+
+	# SSH FOLDER
 	if [ ! -d "/home/$install_user/.ssh" ]; then
 		mkdir -p /home/$install_user/.ssh
 	fi
-
 
 	# IS TEMP KEY AVAILABLE
 	if [ -e "/home/$install_user/.key" ]; then
@@ -40,12 +43,14 @@ if [ "$install_security" = "Y" ]; then
 		mv /home/$install_user/.key /home/$install_user/.ssh/authorized_keys
 	fi
 
-
 	# UPDATE PERMISSIONS EVERY TIME
 	chown -R $install_user:$install_user /home/$install_user/.ssh
 	chmod 700 /home/$install_user/.ssh
 	chmod 600 /home/$install_user/.ssh/authorized_keys
 
+
+
+	# SSH CONFIG
 
 	# UPDATE SSH PORT
 	if test -n "$install_port"; then
@@ -63,8 +68,6 @@ if [ "$install_security" = "Y" ]; then
 	sed -i 's/UsePAM no/UsePAM yes/;' /etc/ssh/sshd_config
 	sed -i 's/[#]\?UseDNS no/UseDNS no/;' /etc/ssh/sshd_config
 	sed -i 's/[#]\?LoginGraceTime\ 2m/LoginGraceTime\ 30s/;' /etc/ssh/sshd_config
-
-
 
 	# ADD ALLOWUSERS STATMENT
 	install_ssh_allowed_users=$(grep -E "^AllowUsers" /etc/ssh/sshd_config || echo "")
@@ -92,41 +95,52 @@ if [ "$install_security" = "Y" ]; then
 	service ssh restart
 
 
+
 	# IP Tables
 
-	outputHandler "comment" "Installing Persistent iptables"
-	command "apt-get install -y iptables-persistent"
+	# outputHandler "comment" "Installing Persistent iptables"
+	# command "apt-get install -y iptables-persistent"
 
 
+	#
+	# if [ ! -e "/etc/iptables.up.rules" ]; then
+	#
+	# 	outputHandler "comment" "Copying default rules for IP TABLES"
+	#
+	# 	cp /srv/tools/conf/iptables.rules /etc/iptables.up.rules
+	#
+	#
+	#
+	# fi
+	#
+	# if test -n "$install_port"; then
+	#
+	# 	outputHandler "comment" "Updating SSH port access"
+	# 	sed -i "s/NEW\ -m\ tcp\ --dport\ [0-9]\+/NEW\ -m\ tcp\ --dport\ $install_port/;" /etc/iptables.up.rules
+	#
+	# fi
 
-	if [ ! -e "/etc/iptables.up.rules" ]; then
 
-		outputHandler "comment" "Copying default rules for IP TABLES"
+	outputHandler "comment" "Configure UFW"
+	apt-get install -y ufw
 
-		cp /srv/tools/conf/iptables.rules /etc/iptables.up.rules
+	ufw allow $install_port/tcp
+	ufw allow 80
+	ufw allow 443
+	ufw enable
 
-
-
-	fi
-
-	if test -n "$install_port"; then
-
-		outputHandler "comment" "Updating SSH port access"
-		sed -i "s/NEW\ -m\ tcp\ --dport\ [0-9]\+/NEW\ -m\ tcp\ --dport\ $install_port/;" /etc/iptables.up.rules
-
-	fi
-
-
-	outputHandler "comment" "Checking IP TABLES"
-
-	# RESTORE IPTABLES
-	iptables-restore < /etc/iptables.up.rules
+	
+	#
+	# # RESTORE IPTABLES
+	# iptables-restore < /etc/iptables.up.rules
+	#
 
 	# SHOW IPTABLES
 	iptables -L
 
-	# SAVE NEW IPTABLES
-	iptables-save -c > /etc/iptables/rules.v4
+	#
+	# # SAVE NEW IPTABLES
+	# iptables-save -c > /etc/iptables/rules.v4
 
 	# iptables-persistant will load iptables on boot from ubuntu 22
 	# if [ ! -e "/etc/network/if-pre-up.d/iptables" ]; then

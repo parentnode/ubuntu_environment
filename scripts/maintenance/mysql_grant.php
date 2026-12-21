@@ -1,4 +1,4 @@
-#!/opt/local/bin/php
+#!/usr/bin/php
 <?php
 include("functions.php");
 

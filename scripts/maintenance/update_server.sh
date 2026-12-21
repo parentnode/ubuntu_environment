@@ -14,7 +14,7 @@ fi
 
 sudo apt update
 sudo apt upgrade
-sudo apt-get autoremove
+sudo apt autoremove
 
 
 if [[ $(systemctl list-unit-files mattermost.service &>/dev/null && echo "exists" || echo "") ]]; then

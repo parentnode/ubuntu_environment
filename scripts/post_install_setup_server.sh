@@ -7,90 +7,77 @@ if test "$install_webserver_conf" = "Y"; then
 	outputHandler "comment" "Configuring Apache and PHP"
 
 
-	install_apache_servername=$(grep -E "^ServerName" /etc/apache2/apache2.conf || echo "")
-	if [ -z "$install_apache_servername" ]; then
 
-		# SET SERVERNAME
-		echo "ServerName $HOSTNAME" >> /etc/apache2/apache2.conf
-		echo "" >> /etc/apache2/apache2.conf
-
-	else
-
-		sed -i "s/^ServerName\ [a-zA-Z0-9\.\_-]\+/ServerName\ $HOSTNAME/;" /etc/apache2/apache2.conf
-
-	fi
-
+	# SET STACK INCLUDE PATH FOR APACHE
 	# remove path (slashes) from output to avoid problem with testing string
 	install_parentnode_includes=$(grep "^IncludeOptional \/srv\/conf\/\*\.conf" /etc/apache2/apache2.conf | sed "s/\/srv\/conf\/\*\.conf//;" || echo "")
 	if test -z "$install_parentnode_includes"; then
 
 		# ADD GIT CONF SETUP
+		echo "" >> /etc/apache2/apache2.conf
 		echo "IncludeOptional /srv/conf/*.conf" >> /etc/apache2/apache2.conf
 		echo "" >> /etc/apache2/apache2.conf
 
 	fi
 
 
-	# ADD DEFAULT APACHE CONF
-	cat /srv/tools/conf-server/default.conf > /etc/apache2/sites-available/default.conf
-	# REPLACE EMAIL WITH PREVIOUSLY STATED EMAIL
-	outputHandler "comment" "replace default mail with mail you entered earlier"
-	# REPLACE EMAIL WITH PREVIOUSLY STATED EMAIL
-    grep_apache_email=$(trimString "$(grep "ServerAdmin" /etc/apache2/sites-available/default.conf)")
-    is_there_apache_email=$(echo "$grep_apache_email" | cut -d' ' -f2)
-    if [ -z "$is_there_apache_email" ]; then
-        sed -i "s/ServerAdmin\ /ServerAdmin $install_email/" /etc/apache2/sites-available/default.conf
 
-    fi
-    if [ "$is_there_apache_email" = "webmaster@localhost" ]; then
-        sed -i "s/webmaster@localhost/$install_email/" /etc/apache2/sites-available/default.conf
-    fi	
+	# ADD PNSTACK APACHE CONF
+	cat /srv/tools/conf-server/apache-pnstack.conf > /etc/apache2/conf-available/apache-pnstack.conf
+	sed -i "s/###WEBMASTER###/$install_email/" /etc/apache2/conf-available/apache-pnstack.conf
+	sed -i "s/###SERVERNAME###/$HOSTNAME/" /etc/apache2/conf-available/apache-pnstack.conf
 
-	# ADD APACHE MODULES
-	outputHandler "comment" "enable SSL"
-	a2enmod ssl
-	outputHandler "comment" "enable rewrite"
-	a2enmod rewrite
-	outputHandler "comment" "enable headers"
-	a2enmod headers
+	cat /srv/tools/conf-server/apache-ssl-extra.conf > /etc/apache2/sites-available/apache-ssl-extra.conf
 
-	# ENABLE DEFAULT SITE
-	outputHandler "comment" "enable default site"
-    a2ensite default
+
+	# DISABLE CGI
+	sudo a2disconf serve-cgi-bin
+
+	# ENABLE PNSTACK
+	sudo a2enconf apache-pnstack
+	sudo a2enconf apache-ssl-extra
+
+
+
+	# ADD CATCH-ALL APACHE SITES
+	cat /srv/tools/conf-server/apache-catchall.conf > /etc/apache2/sites-available/apache-catchall.conf
+	cat /srv/tools/conf-server/apache-catchall-ssl.conf > /etc/apache2/sites-available/apache-catchall-ssl.conf
+
+
 
 	# DISABLE ORG DEFAULT SITE
-	outputHandler "comment" "disable original default site"
-    a2dissite 000-default
+	a2dissite 000-default
 
-	# UPDATE PHP CONF
-	# PHP 5
-	#cat /srv/tools/conf-server/php-apache2.ini > /etc/php5/apache2/php.ini
-	#cat /srv/tools/conf-server/php-cli.ini > /etc/php5/cli/php.ini
+	# ENABLE CATCH-ALL SITES
+	a2ensite apache-catchall
+	a2ensite apache-catchall-ssl
 
-	# PHP 7.0
 
-	#cat /srv/tools/conf-server/php-apache2.ini > /etc/php/7.0/apache2/php.ini
-	#cat /srv/tools/conf-server/php-cli.ini > /etc/php/7.0/cli/php.ini
 
-	# PHP 7.1
-	#cat /srv/tools/conf-server/php-apache2.ini > /etc/php/7.1/apache2/php.ini
-	#cat /srv/tools/conf-server/php-cli.ini > /etc/php/7.1/cli/php.ini
-	#outputHandler "comment" "setting up apache2.ini"
-    # PHP 7.2
-    #cat /srv/tools/conf-server/php-apache2.ini > /etc/php/7.2/apache2/php.ini
+	# CHANGE SIGNATURE SETTINGS
+	server_tokens=$(grep "^ServerTokens Prod$" /etc/apache2/conf-available/security.conf || echo "")
+	if test -z "$server_tokens"; then
+		sed -i  "s/^ServerTokens [A-Za-z]\+$/ServerTokens Prod/;" /etc/apache2/conf-available/security.conf
+	fi
 
-    #outputHandler "comment" "setting up php-cli.ini"
-    #cat /srv/tools/conf-server/php-cli.ini > /etc/php/7.2/cli/php.ini
+	server_signature=$(grep "^ServerSignature Off$" /etc/apache2/conf-available/security.conf || echo "")
+	if test -z "$server_signature"; then
+		sed -i  "s/^ServerSignature [A-Za-z]\+$/ServerSignature Off/;" /etc/apache2/conf-available/security.conf
+	fi
 
- 	# PHP 7.4
-    # outputHandler "comment" "setting up php.ini"
-    # cat /srv/tools/conf-server/php-7.4-apache2.ini > /etc/php/7.4/apache2/php.ini
-    # cat /srv/tools/conf-server/php-7.4-cli.ini > /etc/php/7.4/cli/php.ini
 
- 	# PHP 8.2
-    outputHandler "comment" "setting up php.ini"
-    cat /srv/tools/conf-server/php-8.2-apache2.ini > /etc/php/8.2/apache2/php.ini
-    cat /srv/tools/conf-server/php-8.2-cli.ini > /etc/php/8.2/cli/php.ini
+	# DISABLE APACHE MODULES
+	a2dismod mpm_prefork
+
+	# ENABLE APACHE MODULES
+	a2enmod ssl rewrite headers http2 proxy proxy_fcgi mpm_event
+
+
+
+ 	# PHP 8.6
+	a2enconf php8.5-fpm
+	cat /srv/tools/conf-server/php-8.5-apache2.ini > /etc/php/8.5/apache2/php.ini
+	cat /srv/tools/conf-server/php-8.5-cli.ini > /etc/php/8.5/cli/php.ini
 
 
 
@@ -98,72 +85,77 @@ if test "$install_webserver_conf" = "Y"; then
 	# RESTART APACHE
 	service apache2 restart
 
-	## Do we have root password
-	#if [ -n "$db_root_password" ]; then
-#
-	#	# Checking mysql login - trying to log in without password (UBUNTU 16.04)
-	#	dbstatus=$(sudo mysql --user=root -e exit 2>/dev/null || echo 1)
-#
-	#	# Checking mysql login - trying to log in with temp password (UBUNTU 14.04)
-	#	#dbstatus=$(sudo mysql --user=root --password=temp -e exit 2>/dev/null || echo 1)
-#
-	#	# Login was successful - it means that DB was not set up yet
-	#	if [ -z "$dbstatus" ]; then
-#
-	#		# set login mode (mysql_native_password) and password for root account
-	#		#echo "UPDATE mysql.user SET plugin = '', password = PASSWORD('$db_root_password') WHERE user = 'root'; FLUSH PRIVILEGES;" | sudo mysql -u root -ptemp
-#
-	#		# FOR UBUNTU 16.04/MariaDB 10
-	#		echo "UPDATE mysql.user SET plugin = 'mysql_native_password', password = PASSWORD('$db_root_password') WHERE user = 'root'; FLUSH PRIVILEGES;" | sudo mysql -u root
-#
-	#		# REPLACE PASSWORD FOR MAINTANENCE ACCOUNT
-	#		sudo sed -i "s/password = .*/password = $db_root_password/;" /etc/mysql/debian.cnf
-#
-	#		echo "DB Root access configured"
-#
-	#	fi
-#
-	#fi
+
 	outputHandler "comment" "setting up MariaDB"
-    # Do we have root password
-    if [  "$(checkMariadbPassword)" = "false" ]; then
+	# Do we have root password
+	if [ "$(checkMariadbPassword)" = "false" ]; then
 
-        # Checking mysql login - trying to log in without password (UBUNTU 16.04)
-        dbstatus=$(sudo mysql --user=root -e exit 2>/dev/null || echo 1)
+		# Checking mysql login - trying to log in without password (UBUNTU 16.04)
+		dbstatus=$(sudo mysql --user=root -e exit 2>/dev/null || echo 1)
 
-        # Checking mysql login - trying to log in with temp password (UBUNTU 14.04)
-        #dbstatus=$(sudo mysql --user=root --password=temp -e exit 2>/dev/null || echo 1)
+		# Login was successful - it means that DB was not set up yet
+		if [ -z "$dbstatus" ]; then
 
-        # Login was successful - it means that DB was not set up yet
-        if [ -z "$dbstatus" ]; then
-
-            # set login mode (mysql_native_password) and password for root account
-            #echo "UPDATE mysql.user SET plugin = '', password = PASSWORD('$db_root_password') WHERE user = 'root'; FLUSH PRIVILEGES;" | sudo mysql -u root -ptemp
-
-            # FOR UBUNTU 16.04/MariaDB 10
-            outputHandler "comment" "setting up password"
-            # echo "UPDATE mysql.user SET plugin = 'mysql_native_password', password = PASSWORD('$db_root_password1') WHERE user = 'root'; FLUSH PRIVILEGES;" | sudo mysql -u root
+			# FOR UBUNTU 16.04/MariaDB 10
+			outputHandler "comment" "setting up password"
 
 			# For Ubuntu 22.04
 			echo "ALTER user 'root'@'localhost' IDENTIFIED BY '$db_root_password1'; FLUSH PRIVILEGES;" | sudo mysql -u root
 			
-            outputHandler "comment" "replacing maintenance password with your new password"
-            # REPLACE PASSWORD FOR MAINTANENCE ACCOUNT
-            sudo sed -i "s/password = .*/password = $db_root_password1/;" /etc/mysql/debian.cnf
+			outputHandler "comment" "replacing maintenance password with your new password"
+			# REPLACE PASSWORD FOR MAINTANENCE ACCOUNT
+			sudo sed -i "s/password = .*/password = $db_root_password1/;" /etc/mysql/debian.cnf
 
-            outputHandler "comment" "finished setting up DB Root access"
+			outputHandler "comment" "finished setting up DB Root access"
 
-        fi
+		fi
 
-    else
+	else
 		outputHandler "comment" "Mariadb password allready set up"
 	fi
 
 
 
-	# Certbot log rotation
+	# BASH CONFIG
+	# CREATE .bash_profile if not exists
+	if [ ! -e "/home/$install_user/.bash_profile" ]; then
+		cat /srv/tools/conf-server/dot_bash_profile > /home/$install_user/.bash_profile
+	fi
+	# INSERT PNSTACK INCLUDE
+	bash_pnstack_include=$(grep "^source /srv/tools/conf-server/dot_pnstack_profile" /home/$install_user/.bash_profile || echo "")
+	if test -z "$bash_pnstack_include"; then
+
+		echo "" >> /home/$install_user/.bash_profile
+		echo "source /srv/tools/conf-server/dot_pnstack_profile" >> /home/$install_user/.bash_profile
+		echo "" >> /home/$install_user/.bash_profile
+
+	fi
+
+
+
+	# SET JOURNAL LOGGING TO 90 DAYS
+	journal_logging=$(grep -E "^MaxRetentionSec" /etc/systemd/journald.conf || echo "")
+	if [ -z "$journal_logging" ]; then
+
+		echo "" >> /etc/systemd/journald.conf
+		echo "MaxRetentionSec=90d" >> /etc/systemd/journald.conf
+		echo "" >> /etc/systemd/journald.conf
+
+	fi
+
+
+
+	# CERTBOT LOG ROTATION
 	outputHandler "comment" "Setting up Certbot log rotation"
 	cat /srv/tools/conf-server/certbot-logrotation > /etc/logrotate.d/certbot
+
+
+
+	# RE-ACTIVATE needrestart after install is done
+	sudo dpkg-divert --rename --remove /etc/apt/apt.conf.d/99needrestart
+	sudo dpkg-divert --rename --remove /etc/apt/apt.conf.d/20auto-upgrades
+	sudo dpkg-divert --rename --remove /etc/apt/apt.conf.d/50unattended-upgrades
+
 
 
 

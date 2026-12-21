@@ -262,70 +262,70 @@ trimString(){
 }
 export -f trimString
 
-createOrModifyBashProfile(){
-	# if $shell_interactive have value, the computer is accessed with an login prompt normally a server
-	server=$(dpkg -l ubuntu-server 2>&1 > /dev/null)
-	if [ "$server" == "dpkg-query: no packages found matching ubuntu-server" ]; then
-		echo "client conf"
-		conf="/srv/tools/conf-client/dot_profile"
-		conf_git="/srv/tools/conf-client/dot_profile_git"
-		conf_alias="/srv/tools/conf-client/dot_profile_alias"
-		conf_m_u="/srv/tools/conf-client/dot_profile_multi_user"
-		sync_alias="/srv/tools/conf-client/sync_alias"
-		server="false"
-		install_bash_profile=$(grep -E ".bash_profile" /home/$install_user/.bashrc || echo "")
-		#install_bash_profile=$(grep -E "\$HOME\/\.bash_profile" /home/$install_user/.bashrc || echo "")
-		if [ -z "$install_bash_profile" ]; then
-			outputHandler "comment" "Setting up .bash_profile"
-			# Add .bash_profile to .bashrc
-			echo "" >> /home/$install_user/.bashrc
-			echo "if [ -f \"/home/$install_user/.bash_profile\" ]; then" >> /home/$install_user/.bashrc
-			echo " . /home/$install_user/.bash_profile" >> /home/$install_user/.bashrc
-			echo "fi" >> /home/$install_user/.bashrc
-		else
-			outputHandler "comment" ".bash_profile Installed"
-		fi
-	else
-		echo "server conf"
-		conf="/srv/tools/conf-server/dot_profile"
-		conf_git="/srv/tools/conf-server/dot_profile_git"
-		conf_alias="/srv/tools/conf-server/dot_profile_alias"
-		sync_alias="/srv/tools/conf-server/sync_alias"
-		server="true"
-	fi
-	if [ -f /home/$install_user/.bash_profile ]; then
-		outputHandler "comment" ".bash_profile Exist"
-		bash_profile_modify_array=("[Yn]")
-		bash_profile_modify=$(ask "Do you want to modify existing .bash_profile (Y/n) !this will override existing .bash_profile!" "${bash_profile_modify_array[@]}" "option bash profile")
-		export bash_profile_modify
-	else
-		#outputHandler "comment" "Installing \.bash_profile"´
-		sudo cp $conf /home/$install_user/.bash_profile
-		chown $install_user:$install_user /home/$install_user/.bash_profile
-	fi
-
-	if [ "$bash_profile_modify" = "Y" ]; then 
-		outputHandler "comment" "Modifying existing .bash_profile"
-		
-		deleteAndAppendSection "#parentnode_git_prompt" "$conf_git" "/home/$install_user/.bash_profile"
-		deleteAndAppendSection "#parentnode_alias" "$conf_alias" "/home/$install_user/.bash_profile"
-
-		if [ "$server" = "false" ]; then
-			deleteAndAppendSection "#parentnode_multi_user" "$conf_m_u" "/home/$install_user/.bash_profile"
-		fi
-
-		#if [ "$(checkFileContent "# parentnode_alias" "/home/$install_user/.bash_profile")" = "true" ]; then
-		#	deleteAndAppendSection "# parentnode_alias" "$conf" "/home/$install_user/.bash_profile"
-		#else
-		#	syncronizeAlias "alias" "$conf_alias" "/home/$install_user/.bash_profile"
-		#fi
-		#if [ "$server" = "false" ]; then 
-		#	deleteAndAppendSection "# parentnode_multi_user" "$conf" "/home/$install_user/.bash_profile"
-		#fi	
-	else
-		# parentnode alias is necessary for a parentnode environment
-		syncronizeAlias "alias" "$sync_alias" "/home/$install_user/.bash_profile"
-	fi
-	
-}
-export -f createOrModifyBashProfile
+# createOrModifyBashProfile(){
+# 	# if $shell_interactive have value, the computer is accessed with an login prompt normally a server
+# 	server=$(dpkg -l ubuntu-server 2>&1 > /dev/null)
+# 	if [ "$server" == "dpkg-query: no packages found matching ubuntu-server" ]; then
+# 		echo "client conf"
+# 		conf="/srv/tools/conf-client/dot_profile"
+# 		conf_git="/srv/tools/conf-client/dot_profile_git"
+# 		conf_alias="/srv/tools/conf-client/dot_profile_alias"
+# 		conf_m_u="/srv/tools/conf-client/dot_profile_multi_user"
+# 		sync_alias="/srv/tools/conf-client/sync_alias"
+# 		server="false"
+# 		install_bash_profile=$(grep -E ".bash_profile" /home/$install_user/.bashrc || echo "")
+# 		#install_bash_profile=$(grep -E "\$HOME\/\.bash_profile" /home/$install_user/.bashrc || echo "")
+# 		if [ -z "$install_bash_profile" ]; then
+# 			outputHandler "comment" "Setting up .bash_profile"
+# 			# Add .bash_profile to .bashrc
+# 			echo "" >> /home/$install_user/.bashrc
+# 			echo "if [ -f \"/home/$install_user/.bash_profile\" ]; then" >> /home/$install_user/.bashrc
+# 			echo " . /home/$install_user/.bash_profile" >> /home/$install_user/.bashrc
+# 			echo "fi" >> /home/$install_user/.bashrc
+# 		else
+# 			outputHandler "comment" ".bash_profile Installed"
+# 		fi
+# 	else
+# 		echo "server conf"
+# 		conf="/srv/tools/conf-server/dot_profile"
+# 		conf_git="/srv/tools/conf-server/dot_profile_git"
+# 		conf_alias="/srv/tools/conf-server/dot_profile_alias"
+# 		sync_alias="/srv/tools/conf-server/sync_alias"
+# 		server="true"
+# 	fi
+# 	if [ -f /home/$install_user/.bash_profile ]; then
+# 		outputHandler "comment" ".bash_profile Exist"
+# 		bash_profile_modify_array=("[Yn]")
+# 		bash_profile_modify=$(ask "Do you want to modify existing .bash_profile (Y/n) !this will override existing .bash_profile!" "${bash_profile_modify_array[@]}" "option bash profile")
+# 		export bash_profile_modify
+# 	else
+# 		#outputHandler "comment" "Installing \.bash_profile"´
+# 		sudo cp $conf /home/$install_user/.bash_profile
+# 		chown $install_user:$install_user /home/$install_user/.bash_profile
+# 	fi
+#
+# 	if [ "$bash_profile_modify" = "Y" ]; then
+# 		outputHandler "comment" "Modifying existing .bash_profile"
+#
+# 		deleteAndAppendSection "#parentnode_git_prompt" "$conf_git" "/home/$install_user/.bash_profile"
+# 		deleteAndAppendSection "#parentnode_alias" "$conf_alias" "/home/$install_user/.bash_profile"
+#
+# 		if [ "$server" = "false" ]; then
+# 			deleteAndAppendSection "#parentnode_multi_user" "$conf_m_u" "/home/$install_user/.bash_profile"
+# 		fi
+#
+# 		#if [ "$(checkFileContent "# parentnode_alias" "/home/$install_user/.bash_profile")" = "true" ]; then
+# 		#	deleteAndAppendSection "# parentnode_alias" "$conf" "/home/$install_user/.bash_profile"
+# 		#else
+# 		#	syncronizeAlias "alias" "$conf_alias" "/home/$install_user/.bash_profile"
+# 		#fi
+# 		#if [ "$server" = "false" ]; then
+# 		#	deleteAndAppendSection "# parentnode_multi_user" "$conf" "/home/$install_user/.bash_profile"
+# 		#fi
+# 	else
+# 		# parentnode alias is necessary for a parentnode environment
+# 		syncronizeAlias "alias" "$sync_alias" "/home/$install_user/.bash_profile"
+# 	fi
+#
+# }
+# export -f createOrModifyBashProfile

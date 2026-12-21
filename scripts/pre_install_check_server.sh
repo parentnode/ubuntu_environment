@@ -1,7 +1,8 @@
 #!/bin/bash -e
 
-outputHandler "section" "Checking Software Prerequisites are met"
+outputHandler "section" "Setup options"
 outputHandler "comment" "To speed up the process, please select your install options now:"
+
 
 install_security_array=("[Yn]")
 install_security=$(ask "Secure the server (Y/n)" "${install_security_array[@]}" "input secure the server")
@@ -10,7 +11,6 @@ export install_security
 install_software_array=("[Yn]")
 install_software=$(ask "Install Software (Y/n)" "${install_software_array[@]}" "input software")
 export install_software
-
 
 install_webserver_conf_array=("[Yn]")
 install_webserver_conf=$(ask "Set up Apache/PHP/MariaDB for user (Y/n)" "${install_webserver_conf_array[@]}" "input apache/php/mariadb")
@@ -24,24 +24,24 @@ install_ffmpeg_array=("[Yn]")
 install_ffmpeg=$(ask "Install FFMPEG (Y/n)" "${install_ffmpeg_array[@]}" "input ffmpeg")
 export install_ffmpeg
 
-#read -p "Install wkhtmlto (Y/n): " install_wkhtml
-#export install_wkhtml
 install_wkhtml_array=("[Yn]")
 install_wkhtml=$(ask "Install WKHTMLTOPDF (Y/n)" "${install_wkhtml_array[@]}" "input wkhtml")
 export install_wkhtml
-#read -p "Install mail (Y/n): " install_mail
-#export install_mail
+
 # Setting up server to send system notifications
 install_mail_array=("[Yn]")
 install_mail=$(ask "Install System MAIL configuration (Y/n)" "${install_mail_array[@]}" "input mail")
 export install_mail
 
-#read -p "Install Let's encrypt (Y/n): " install_letsencrypt
-#export install_letsencrypt
+install_letsencrypt_array=("[Yn]")
+install_letsencrypt=$(ask "Install Let's Encrypt (Y/n)" "${install_letsencrypt_array[@]}" "input letsencrypt")
+export install_letsencrypt
+
+
 
 #read -p "Your email address: " install_email
 #export install_email
-outputHandler "section" "Default apache email configuration."
+outputHandler "section" "Apache ServerAdmin email configuration."
 # Setting mail address for use with system notification mail
 if [ "$(fileExists "/etc/apache2/sites-available/default.conf")" = "true" ]; then 
 	outputHandler "comment" "defaul.conf Exist"
@@ -51,7 +51,7 @@ if [ "$(fileExists "/etc/apache2/sites-available/default.conf")" = "true" ]; the
 	if [ -z "$is_there_apache_email" ]; then 
 		outputHandler "comment" "No apache email address present"
 		install_email_array=("[A-Za-z0-9\.\-]+@[A-Za-z0-9\.\-]+\.[a-z]{2,10}")
-		install_email=$(ask "Enter Apache email address" "${install_email_array[@]}" "apache email address")
+		install_email=$(ask "Enter Apache ServerAdmin email address" "${install_email_array[@]}" "apache email address")
 		export install_email
 	else
 		install_email=$is_there_apache_email
@@ -61,14 +61,15 @@ if [ "$(fileExists "/etc/apache2/sites-available/default.conf")" = "true" ]; the
 	if [ "$is_there_apache_email" = "webmaster@localhost" ]; then
 		outputHandler "comment" "apache email is webmaster@localhost"
 		install_email_array=("[A-Za-z0-9\.\-]+@[A-Za-z0-9\.\-]+\.[a-z]{2,10}")
-		install_email=$(ask "Enter Apache email address" "${install_email_array[@]}" "apache email address")
+		install_email=$(ask "Enter Apache ServerAdmin email address" "${install_email_array[@]}" "apache email address")
 		export install_email
 	fi
 else 
 	install_email_array=("[A-Za-z0-9\.\-]+@[A-Za-z0-9\.\-]+\.[a-z]{2,10}")
-	install_email=$(ask "Enter Apache email address" "${install_email_array[@]}" "apache email address")
+	install_email=$(ask "Enter Apache ServerAdmin email address" "${install_email_array[@]}" "apache email address")
 	export install_email
 fi
+
 
 
 # HTACCESS PASSWORD
@@ -79,6 +80,7 @@ if test "$install_htpassword_for_user" = "Y"; then
 	install_htaccess_password=$( ask "HTACCESS password for $install_user" "${password_array[@]}" "password")
 	export install_htaccess_password
 fi
+
 
 
 # SSH PORT
@@ -109,10 +111,9 @@ if test "$install_security" = "Y"; then
 	export install_port
 fi
 
-createOrModifyBashProfile
+
 
 # MYSQL ROOT PASSWORD
-
 if test "$install_webserver_conf" = "Y"; then
 	outputHandler "section" "Provide MariaDB database password"
 	#Check if mariadb are installed and running
@@ -154,11 +155,13 @@ if test "$install_webserver_conf" = "Y"; then
 fi
 
 
+
 # SETTING DEFAULT GIT USER
 outputHandler "section" "Setting GIT User setting"
 # SETTING DEFAULT GIT USER
 
 if [ ! -e "/home/$install_user/.gitconfig" ]; then
+
 	if [ -z "$(checkGitCredential "name")" ]; then
 	# Checks if git credential are allready set, promts for input if not
 		git_username_array=("[A-Za-z0-9[:space:]*]{2,50}")
@@ -168,6 +171,7 @@ if [ ! -e "/home/$install_user/.gitconfig" ]; then
 		git_username="$(checkGitCredential "name")"
 		export git_username
 	fi
+
 	if [ -z "$(checkGitCredential "email")" ]; then
 		git_email_array=("[A-Za-z0-9\.\-]+@[A-Za-z0-9\.\-]+\.[a-z]{2,10}")
 		git_email=$(ask "Enter git email" "${git_email_array[@]}" "git email")
@@ -176,23 +180,21 @@ if [ ! -e "/home/$install_user/.gitconfig" ]; then
 		git_email="$(checkGitCredential "email")"
 		export git_email
 	fi
+
 	su - $install_user -c "git config --global core.filemode false"
 	outputHandler "comment" "git core.filemode: $(git config --global core.filemode)"
 	su - $install_user -c  "git config --global user.name "$git_username""
 	outputHandler "comment" "git user name: $(git config --global user.name)"
 	su - $install_user -c "git config --global user.email "$git_email""
 	outputHandler "comment" "git user email: $(git config --global user.email)"
-	su - $install_user -c "git config --global credential.helper cache"
 
+	su - $install_user -c "git config --global credential.helper store"
 	outputHandler "comment" "git credential.helper: $(git config --global credential.helper)"
+
 fi
+
+
+
 outputHandler "section" "Time zone"
-#look_for_ex_timezone=$(sudo timedatectl status | grep "Time zone: " | cut -d ':' -f2)
-#if [ -z "$look_for_ex_timezone" ]; then
-#	outputHandler "comment" "Setting Time zone to Europe/Copenhagen"
-#	sudo timedatectl set-timezone "Europe/Copenhagen"
-#else 
-#	outputHandler "comment" "Existing time zone values: $look_for_ex_timezone"
-#fi
 outputHandler "comment" "Setting Time zone to Europe/Copenhagen"
 sudo timedatectl set-timezone "Europe/Copenhagen"
