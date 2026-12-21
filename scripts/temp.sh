@@ -14,9 +14,11 @@ ips=""
 for ip in $(hostname -I); do
 	if [[ $ip == *:* ]]; then
 		# Apache requires square brackets around IPv6 addresses
+		ips+="[${ip}]:80 "
 		ips_ssl+="[${ip}]:443 "
 	else
 		ips+="${ip}:80 "
+		ips_ssl+="${ip}:443 "
 	fi
 done
 
