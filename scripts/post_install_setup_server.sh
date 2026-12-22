@@ -112,7 +112,7 @@ if test "$install_webserver_conf" = "Y"; then
 	outputHandler "comment" "Restarting Apache"
 
 	# RESTART APACHE
-	systemctl load php8.5-fpm
+	systemctl restart php8.5-fpm
 	systemctl restart apache2
 
 
