@@ -97,9 +97,12 @@ if test "$install_webserver_conf" = "Y"; then
 
 
  	# PHP 8.5
-	cp /srv/tools/conf-server/php8.2-apache2.ini /etc/php/8.2/apache2/php.ini
-	cp /srv/tools/conf-server/php8.2-cli.ini /etc/php/8.2/cli/php.ini
-	cp /srv/tools/conf-server/php8.2-fpm.ini /etc/php/8.2/fpm/php.ini
+	mkdir -p /etc/php/8.5/apache2
+	cp /srv/tools/conf-server/php8.5-apache2.ini /etc/php/8.5/apache2/php.ini
+	mkdir -p /etc/php/8.5/cli
+	cp /srv/tools/conf-server/php8.5-cli.ini /etc/php/8.5/cli/php.ini
+	mkdir -p /etc/php/8.5/fpm
+	cp /srv/tools/conf-server/php8.5-fpm.ini /etc/php/8.5/fpm/php.ini
 
 	cp /srv/tools/conf-server/apache-php-fpm.conf /etc/apache2/conf-available/apache-php-fpm.conf
 
