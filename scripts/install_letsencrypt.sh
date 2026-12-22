@@ -4,10 +4,17 @@ outputHandler "comment" "Let's Encrypt"
 
 if test "$install_letsencrypt" = "Y"; then
 
-	# Install certbot?
+	# Install certbot
 	outputHandler "comment" "Install Certbot"
-	command "sudo snap install --classic certbot"
-	command "sudo ln -s /snap/bin/certbot /usr/bin/certbot"
+
+	sudo snap install --classic certbot
+
+	# Remove existing symlink
+	if [[ -L "/usr/bin/certbot" ]]; then
+		sudo rm /usr/bin/certbot
+	fi
+	# Create new symlink
+	sudo ln -s /snap/bin/certbot /usr/bin/certbot
 
 else
 

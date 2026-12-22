@@ -89,7 +89,7 @@ if test "$install_webserver_conf" = "Y"; then
 
 
 	# DISABLE APACHE MODULES
-	a2dismod php8.2 mpm_prefork
+	a2dismod mpm_prefork
 
 	# ENABLE APACHE MODULES
 	a2enmod ssl rewrite headers http2 proxy proxy_fcgi mpm_event setenvif socache_redis
@@ -187,6 +187,15 @@ if test "$install_webserver_conf" = "Y"; then
 	sudo dpkg-divert --rename --remove /etc/apt/apt.conf.d/50unattended-upgrades
 
 
+
+	# Crontab
+
+	outputHandler "comment" "Setting up Crontab cleanups"
+	# Create default crontab output folder
+	mkdir /srv/crons
+	# Add crons
+	sudo cp /srv/tools/conf/crontab-pnstack /etc/cron.d/pnstack
+	sudo chmod 644 /etc/cron.d/pnstack
 
 
 else
