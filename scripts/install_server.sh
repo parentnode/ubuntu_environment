@@ -39,6 +39,12 @@ outputHandler "comment" "Installing system for $install_user"
 # INSTALL LET'S ENCRYPT
 . /srv/tools/scripts/install_letsencrypt.sh
 
+# INSTALL DOCKER
+. /srv/tools/scripts/install_docker.sh
+
+# INSTALL NODE
+. /srv/tools/scripts/install_node.sh
+
 # INSTALL WEBSERVER CONFIGURATION
 . /srv/tools/scripts/post_install_setup_server.sh
 

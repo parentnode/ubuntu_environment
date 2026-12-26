@@ -37,6 +37,14 @@ install_letsencrypt_array=("[Yn]")
 install_letsencrypt=$(ask "Install Let's Encrypt (Y/n)" "${install_letsencrypt_array[@]}" "input letsencrypt")
 export install_letsencrypt
 
+install_docker_array=("[Yn]")
+install_docker=$(ask "Install Docker (Y/n)" "${install_docker_array[@]}" "input docker")
+export install_docker
+
+install_node_array=("[Yn]")
+install_node=$(ask "Install Node (Y/n)" "${install_node_array[@]}" "input node")
+export install_node
+
 
 
 #read -p "Your email address: " install_email
